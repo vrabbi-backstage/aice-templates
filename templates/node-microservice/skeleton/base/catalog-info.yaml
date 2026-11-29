@@ -1,0 +1,37 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${{ values.name }}
+  title: ${{ values.title }}
+  description: ${{ values.description }}
+  annotations:
+    github.com/project-slug: vrabbi/${{ values.repo }}
+    aice.io/runtime: ${{ 'eks' if values.runtime == 'eks' else 'aws-lambda' }}
+{% if values.runtime == 'eks' %}    backstage.io/kubernetes-id: ${{ values.name }}
+{% endif %}  tags: [typescript, ${{ 'eks' if values.runtime == 'eks' else 'aws-lambda' }}]
+  links:
+    - url: https://github.com/vrabbi/${{ values.repo }}
+      title: Repository
+spec:
+  type: service
+  lifecycle: experimental
+  owner: ${{ values.team }}
+  system: ${{ values.system }}
+  providesApis: [${{ values.apiName }}]
+{% if values.consumesApis and values.consumesApis.length %}  consumesApis: [${{ values.consumesApis | join(', ') }}]
+{% endif %}---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: ${{ values.apiName }}
+  title: ${{ values.title }} API
+  description: ${{ values.description }}
+  annotations:
+    aice.io/base-url-env: ${{ values.apiEnv }}
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: ${{ values.team }}
+  system: ${{ values.system }}
+  definition:
+    $text: ./openapi.yaml

@@ -1,0 +1,8 @@
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: shopflow-golden-paths
+  description: ShopFlow software templates (golden paths)
+spec:
+  targets:
+    - ./templates/node-microservice/template.yaml

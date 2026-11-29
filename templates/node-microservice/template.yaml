@@ -1,0 +1,156 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: node-microservice
+  title: Node.js microservice (EKS or Lambda)
+  description: >-
+    Golden path for a ShopFlow microservice: TypeScript service, OpenAPI contract, Terraform with platform
+    tagging, GitHub Actions to AWS (EKS or Lambda), Backstage registration, and a Claude Code harness
+    (hooks + skills + rules matched from the catalog).
+  tags: [recommended, typescript, aws, eks, aws-lambda, ai-ready]
+spec:
+  owner: platform-team
+  type: service
+
+  parameters:
+    - title: Service
+      required: [name, description, owner]
+      properties:
+        name:
+          title: Name
+          type: string
+          description: Component name, e.g. "shipping-service"
+          pattern: '^[a-z][a-z0-9-]*[a-z0-9]$'
+          ui:autofocus: true
+        description:
+          title: Description
+          type: string
+          description: One sentence on what this service does (agents read this too)
+        owner:
+          title: Owner
+          type: string
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter:
+              kind: Group
+        system:
+          title: System
+          type: string
+          default: shopflow
+          ui:field: EntityPicker
+          ui:options:
+            catalogFilter:
+              kind: System
+            defaultKind: System
+    - title: Runtime and dependencies
+      required: [runtime]
+      properties:
+        runtime:
+          title: Runtime
+          type: string
+          default: lambda
+          enum: [lambda, eks]
+          enumNames: ['AWS Lambda + API Gateway', 'Container on Amazon EKS']
+        consumesApis:
+          title: APIs this service will call
+          type: array
+          default: []
+          items:
+            type: string
+          ui:field: MultiEntityPicker
+          ui:options:
+            catalogFilter:
+              kind: API
+
+  steps:
+    - id: values
+      name: Compute values
+      action: debug:log
+      input:
+        message: 'Creating ${{ parameters.name }} (${{ parameters.runtime }}) for ${{ parameters.owner }}'
+
+    - id: base
+      name: Fetch base skeleton
+      action: fetch:template
+      input:
+        url: ./skeleton/base
+        values:
+          name: ${{ parameters.name }}
+          title: ${{ parameters.name | replace('-', ' ') | title }}
+          description: ${{ parameters.description }}
+          team: ${{ parameters.owner | parseEntityRef | pick('name') }}
+          system: "${{ (parameters.system or 'shopflow') | parseEntityRef({ defaultKind: 'system' }) | pick('name') }}"
+          runtime: ${{ parameters.runtime }}
+          repo: aice-${{ parameters.name }}
+          apiName: ${{ parameters.name | replace('-service', '') }}-api
+          apiEnv: ${{ parameters.name | replace('-service', '') | upper | replace('-', '_') }}_API_URL
+          consumesApis: ${{ parameters.consumesApis or [] }}
+
+    - id: runtime
+      name: Fetch runtime skeleton (EKS or Lambda)
+      action: fetch:template
+      input:
+        url: ./skeleton/${{ parameters.runtime }}
+        values:
+          name: ${{ parameters.name }}
+          title: ${{ parameters.name | replace('-', ' ') | title }}
+          description: ${{ parameters.description }}
+          team: ${{ parameters.owner | parseEntityRef | pick('name') }}
+          system: "${{ (parameters.system or 'shopflow') | parseEntityRef({ defaultKind: 'system' }) | pick('name') }}"
+          runtime: ${{ parameters.runtime }}
+          repo: aice-${{ parameters.name }}
+          apiName: ${{ parameters.name | replace('-service', '') }}-api
+          apiEnv: ${{ parameters.name | replace('-service', '') | upper | replace('-', '_') }}_API_URL
+          consumesApis: ${{ parameters.consumesApis or [] }}
+
+    - id: airesources
+      name: Install AI resources from the catalog
+      action: aice:ai-resources:install
+      input:
+        agent: claude-code
+        facts:
+          - typescript
+          - node
+          - javascript
+          - openapi
+          - terraform
+          - aws
+          - github-actions
+          - backstage
+          - service
+          - ${{ 'eks' if parameters.runtime == 'eks' else 'aws-lambda' }}
+          - ${{ 'kubernetes' if parameters.runtime == 'eks' else 'api-gateway' }}
+          - ${{ 'express' if parameters.runtime == 'eks' else 'esbuild' }}
+
+    - id: publish
+      name: Publish to GitHub
+      action: publish:github
+      input:
+        repoUrl: github.com?owner=vrabbi&repo=aice-${{ parameters.name }}
+        description: ${{ parameters.description }}
+        defaultBranch: main
+        repoVisibility: public
+        gitCommitMessage: 'feat: scaffold ${{ parameters.name }} from the node-microservice golden path'
+
+    - id: register
+      name: Register in the catalog
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps.publish.output.repoContentsUrl }}
+        catalogInfoPath: /catalog-info.yaml
+
+  output:
+    links:
+      - title: Repository
+        url: ${{ steps.publish.output.remoteUrl }}
+      - title: Open in catalog
+        icon: catalog
+        entityRef: ${{ steps.register.output.entityRef }}
+    text:
+      - title: Next steps
+        content: |
+          AI resources installed from the catalog: **${{ steps.airesources.output.installed | join(', ') }}**
+
+          ```
+          git clone https://github.com/vrabbi/aice-${{ parameters.name }} && cd aice-${{ parameters.name }} && claude
+          ```
