@@ -5,12 +5,12 @@ metadata:
   title: ${{ values.title }}
   description: ${{ values.description }}
   annotations:
-    github.com/project-slug: vrabbi/${{ values.repo }}
+    github.com/project-slug: vrabbi-backstage/${{ values.repo }}
     aice.io/runtime: ${{ 'eks' if values.runtime == 'eks' else 'aws-lambda' }}
 {% if values.runtime == 'eks' %}    backstage.io/kubernetes-id: ${{ values.name }}
 {% endif %}  tags: [typescript, ${{ 'eks' if values.runtime == 'eks' else 'aws-lambda' }}]
   links:
-    - url: https://github.com/vrabbi/${{ values.repo }}
+    - url: https://github.com/vrabbi-backstage/${{ values.repo }}
       title: Repository
 spec:
   type: service

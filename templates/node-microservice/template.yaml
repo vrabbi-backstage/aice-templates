@@ -126,7 +126,7 @@ spec:
       name: Publish to GitHub
       action: publish:github
       input:
-        repoUrl: github.com?owner=vrabbi&repo=aice-${{ parameters.name }}
+        repoUrl: github.com?owner=vrabbi-backstage&repo=aice-${{ parameters.name }}
         description: ${{ parameters.description }}
         defaultBranch: main
         repoVisibility: public
@@ -152,5 +152,5 @@ spec:
           AI resources installed from the catalog: **${{ steps.airesources.output.installed | join(', ') }}**
 
           ```
-          git clone https://github.com/vrabbi/aice-${{ parameters.name }} && cd aice-${{ parameters.name }} && claude
+          git clone https://github.com/vrabbi-backstage/aice-${{ parameters.name }} && cd aice-${{ parameters.name }} && claude
           ```
